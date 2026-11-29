@@ -32,10 +32,10 @@ const ninController = {
     // #swagger.summary = 'Create Nin for user'
     // #swagger.description = 'Create Nin for user'
     const {
-      email,
       firstName,
       middleName,
       lastName,
+      email,
       gender,
       phoneNumber,
       homeAddress,

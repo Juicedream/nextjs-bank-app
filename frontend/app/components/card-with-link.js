@@ -17,6 +17,10 @@ export default function CardWithLink({
                   ? "bg-error-content"
                   : variant === "default"
                   ? "bg-base-content"
+                  : variant === "info"
+                  ? "bg-info"
+                  : variant === "warning"
+                  ? "bg-warning"
                   : ""
   return (
     <Link href={href}>

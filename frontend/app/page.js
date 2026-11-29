@@ -10,14 +10,14 @@ export default function Home() {
       <p className="mt-2 text-primary text-lg tracking-wider">
         Welcome to our platform, what would you like to do today?
       </p>
-      <div className="mt-4 min-w-3xl p-20 flex flex-col md:flex-row gap-20 mx-8">
+      <div className="mt-4 min-w-3xl p-20 grid md:grid-cols-2 gap-20 mx-8">
         {/* Card 1 */}
         <CardWithLink 
           href="/create-nin"
           name="nin"
           variant="success"
           title="Create NIN"
-          description="Create NIN with next bank today"
+          description="Create NIN with us"
         />
        
         {/* Card 2 */}
@@ -26,7 +26,7 @@ export default function Home() {
           name="account"
           variant="primary"
           title="Create Account"
-          description="Create an account with next bank today"
+          description="Create an account with us"
         />
        
         {/* Card 3 */}
@@ -34,7 +34,16 @@ export default function Home() {
           href="/login"
           name="login"
           title="Login"
-          description="Login to your next bank account today"
+          description="Login to your account"
+        />
+
+        {/* Card 4 */}
+        <CardWithLink 
+          href="/reset-password"
+          variant="info"
+          name="reset-password"
+          title="Reset Password"
+          description="Reset password for your account"
         />
   
       </div>
