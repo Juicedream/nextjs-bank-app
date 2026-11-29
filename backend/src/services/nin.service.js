@@ -21,6 +21,15 @@ const ninService = {
     return nin;
   },
 
+  async verifyNin(nin) {
+    const {error, userNin} = await this.findNinByNumber(nin);
+    if (error) return {error, code: 404};
+    // Check if user has password created already
+    const user = await userService.findUserByEmail(userNin.email);
+    if (!user.passwordHash) return {error: "User has to create a password", code: 400}
+    return {nin: userNin, user};
+  },
+
   async createNinUser(data, session) {
     const existingNinUser = await userService.findUserByEmail(data.email, session);
     if (existingNinUser) return {error: "Nin already exists for this user", code: 409};

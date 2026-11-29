@@ -14,19 +14,32 @@ const ninController = {
     const nins = await ninService.fetchAllNins();
     return successResponse(res, "All Nins", 200, { nins });
   },
-  async getNinByNinNumber(req, res, next) {
-      // #swagger.tags = ['Nins']
-    // #swagger.summary = 'Get Nin by nin number'
-    // #swagger.description = 'Gets Nin by nin number'
-    const { nin } = req.params;
-    if (isNaN(nin)) {
+  async verifyNin(req, res, next) {
+     // #swagger.tags = ['Nins']
+    // #swagger.summary = 'Verify nin by number'
+    // #swagger.description = 'Verify nin by number and return both user and nin information'
+    const {nin} = req.params;
+    if (isNaN(nin) || nin.length < 11 || nin.length > 11) {
       return next(throwError("Invalid nin number", 400));
     }
     const ninNumber = Number(nin);
-    const { userNin, error } = await ninService.findNinByNumber(ninNumber);
-    if (error) return next(throwError(error, 404));
-    return successResponse(res, "Nin found", 200, { nin: userNin });
+    const {error, code, user, nin:userNin} = await ninService.verifyNin(ninNumber);
+    if (error) return next(throwError(error, code));
+    return successResponse(res, "Nin found", 200, {nin: userNin, user});
   },
+  // async getNinByNinNumber(req, res, next) {
+  //     // #swagger.tags = ['Nins']
+  //   // #swagger.summary = 'Get Nin by nin number'
+  //   // #swagger.description = 'Gets Nin by nin number'
+  //   const { nin } = req.params;
+  //   if (isNaN(nin)) {
+  //     return next(throwError("Invalid nin number", 400));
+  //   }
+  //   const ninNumber = Number(nin);
+  //   const { userNin, error } = await ninService.findNinByNumber(ninNumber);
+  //   if (error) return next(throwError(error, 404));
+  //   return successResponse(res, "Nin found", 200, { nin: userNin });
+  // },
   async createNinForUser(req, res, next) {
     // #swagger.tags = ['Nins']
     // #swagger.summary = 'Create Nin for user'

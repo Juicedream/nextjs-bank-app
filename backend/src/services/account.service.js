@@ -110,18 +110,15 @@ const accountService = {
   },
 
   async create(nin, session) {
-    const {error, userNin} = await ninService.findNinByNumber(nin);
-    if (error) return {error, code: 404};
-    const existingNin = userNin;
-    const user = await userService.findUserByEmail(existingNin.email);
-    
-    if (!user) return {error: "User not found", code: 404};
+    const {error, code, nin: userNin, user} = await ninService.verifyNin(nin);
 
-    if (!user.passwordHash) return {error: "Kindly create a password before you continue", code: 401}
+    if (error) return {error, code};
 
     if (user.accountLimit >= 3) {
       return { error: "You have reached your account creation limit", code: 401 };
     }
+    
+    const existingNin = userNin;
 
     const accountName =
       existingNin.firstName && existingNin.middleName && existingNin.lastName

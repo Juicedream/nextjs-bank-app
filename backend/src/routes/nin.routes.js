@@ -5,8 +5,7 @@ const ninRouter = Router();
 
 ninRouter
   .get("/", ninController.getAllNins)
-  .get("/:nin", ninController.getNinByNinNumber);
-
-ninRouter.post("/", ninController.createNinForUser);
+  .get("/verify-nin/:nin", ninController.verifyNin)
+  .post("/", ninController.createNinForUser);
 
 module.exports = ninRouter;

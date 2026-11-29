@@ -1,6 +1,6 @@
 export default function LoginForm() {
   return (
-    <form className="flex flex-col items-center gap-6">
+    <form className="flex flex-col gap-6">
       <fieldset className="fieldset">
         <label className="label" htmlFor="email">
           Email
@@ -8,7 +8,7 @@ export default function LoginForm() {
         <input
           type="email"
           id="email"
-          className="input"
+          className="input w-full"
           placeholder="Email"
           required
         />
@@ -21,7 +21,7 @@ export default function LoginForm() {
         <input
           type="password"
           id="password"
-          className="input"
+          className="input w-full"
           placeholder="Password"
           required
         />

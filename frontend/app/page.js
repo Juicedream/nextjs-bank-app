@@ -39,11 +39,11 @@ export default function Home() {
 
         {/* Card 4 */}
         <CardWithLink 
-          href="/reset-password"
+          href="/forgot-password"
           variant="info"
-          name="reset-password"
-          title="Reset Password"
-          description="Reset password for your account"
+          name="forgot-password"
+          title="Forgot Password"
+          description="Forgot password for your account?"
         />
   
       </div>

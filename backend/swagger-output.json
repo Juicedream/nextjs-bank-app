@@ -236,9 +236,6 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "email": {
-                    "example": "any"
-                  },
                   "firstName": {
                     "example": "any"
                   },
@@ -246,6 +243,9 @@
                     "example": "any"
                   },
                   "lastName": {
+                    "example": "any"
+                  },
+                  "email": {
                     "example": "any"
                   },
                   "gender": {
@@ -270,13 +270,13 @@
         }
       }
     },
-    "/api/nins/{nin}": {
+    "/api/nins/verify-nin/{nin}": {
       "get": {
         "tags": [
           "Nins"
         ],
-        "summary": "Get Nin by nin number",
-        "description": "Gets Nin by nin number",
+        "summary": "Verify nin by number",
+        "description": "Verify nin by number and return both user and nin information",
         "parameters": [
           {
             "name": "nin",
