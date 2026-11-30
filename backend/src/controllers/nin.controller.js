@@ -114,6 +114,7 @@ const ninController = {
 
     const session = await mongoose.startSession();
     session.startTransaction();
+    let createdNinInfo;
     try {
       const { error, info, code } = await ninService.createNinUser(
         {
@@ -130,29 +131,44 @@ const ninController = {
         session,
       );
 
-     if (error) return next(throwError(error, code));
+     if (error) {
+      await session.abortTransaction();
+      return next(throwError(error, code))
+    };
      
       await session.commitTransaction();
-      // Send mail for nin creation
+      createdNinInfo = info;
+     
+    } catch (error) {
+      if (session.inTransaction()) {
+        await session.abortTransaction();
+      }
+      console.log("Unable to create nin for user", error);
+      return next(throwError("Unable to create nin at the moment"));
+    } finally {
+      await session.endSession();
+    }
+
+    // Send mail after the transaction is completely done
+    try {
+       // Send mail for nin creation
       await mailService.send.ninCreationMail(
-        info.email,
+        createdNinInfo.email,
         `
-        <p>Dear <b>${info.firstName}</b>,</p>
+        <p>Dear <b>${createdNinInfo.firstName}</b>,</p>
         <p>Your NIN has been created successfully</p>
-        <p>NIN: <b>${info.nin}</b></p>
+        <p>NIN: <b>${createdNinInfo.nin}</b></p>
         <br>
         <br>
         <p>If you did not initiate this. kindly reach out to admin@nextbank.com</p>
         <p>Made with ❤️ by Next Bank &copy; ${new Date().getFullYear()}</p>
         `
       )
-      return successResponse(res, "Nin created successfully", 201, { nin: info });
-    } catch (error) {
-      await session.abortTransaction();
-      session.endSession();
-      console.log("Unable to create nin for user", error);
-      return next(throwError("Unable to create nin at the moment"));
+    } catch(mailError) {
+      console.log("Nin created, but failed to send email:", mailError);
     }
+    const plainInfo = createdNinInfo.toObject() ? createdNinInfo.toObject() : createdNinInfo;
+    return successResponse(res, "Nin created successfully", 201, { ...plainInfo });
   },
 
 };

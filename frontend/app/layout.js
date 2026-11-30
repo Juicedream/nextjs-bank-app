@@ -1,6 +1,7 @@
 import { Roboto } from "next/font/google";
 import "./globals.css";
 import ThemeWrapper from "./components/theme-wrapper";
+import { ToastProvider } from "./context/toast-context";
 
 const roboto = Roboto({
   weight: ["400", "500", "700"],
@@ -17,16 +18,12 @@ export const metadata = {
   description: "This is a next bank app",
 };
 
-
 export default function RootLayout({ children }) {
   return (
-    <html
-      lang="en"
-      className={`${roboto.className} h-full antialiased`}
-    >
+    <html lang="en" className={`${roboto.className} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <ThemeWrapper>
-        {children}
+          <ToastProvider>{children}</ToastProvider>
         </ThemeWrapper>
       </body>
     </html>

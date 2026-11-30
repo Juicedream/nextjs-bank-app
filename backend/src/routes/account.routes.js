@@ -8,7 +8,7 @@ accountRouter
 .get("/number/:accountNumber", accountController.getAccountByAccountNumber) // using query parameters;
 .get("/:userId", accountController.getAccountsByUserId)
 
-accountRouter.post("/", accountController.createAccount)
+.post("/", accountController.createAccount)
 
 
 module.exports = accountRouter;

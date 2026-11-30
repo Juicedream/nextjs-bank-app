@@ -1,12 +1,142 @@
 "use client";
+import { createAccount } from "@/app/api/account.api";
+import { verifyNin } from "@/app/api/nin.api";
+import { createUserPassword } from "@/app/api/user.api";
+import Loader from "@/app/components/loader";
+import { useToast } from "@/app/context/toast-context";
+import { getAge } from "@/app/lib/utils";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+
 export default function AccountCreationForm() {
   const [accountStage, setAccountStage] = useState("nin");
+  const [ninNumber, setNinNumber] = useState("");
+  const [userId, setUserId] = useState("");
+  const [ninInfo, setNinInfo] = useState({});
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [proceed, setProceed] = useState(false);
+  
+
+  const router = useRouter();
+
+  const { showToast } = useToast();
+  const [isVerifyingNin, setIsVerifyingNin] = useState(false);
+  const [isCreatingPassword, setIsCreatingPassword] = useState(false);
+  const [isCreatingAccount, setIsCreatingAccount] = useState(false);
+
+  async function handleVerifyNin(e) {
+    e.preventDefault();
+    setIsVerifyingNin(true);
+    const nin = ninNumber.trim();
+    try {
+      const response = await verifyNin(nin);
+      if (!response.success) {
+        showToast(
+          "error",
+          response.error?.message ||
+            response.error?.error ||
+            "Unable to verify nin at the moment",
+        );
+        return;
+      }
+      showToast(
+        "success",
+        response.data?.message || "Nin verified successfully.",
+      );
+      const data = response.data?.data;
+      const { nin: userNin, user } = data;
+      setNinInfo(userNin);
+      setUserId(user?._id);
+
+      // If user does not have password hash
+      if (!user?.passwordHash) {
+        setAccountStage("create-password");
+        return;
+      }
+
+      // If there is password for user
+      setAccountStage("create-account");
+    } catch (error) {
+      showToast("error", "Something went wrong");
+    } finally {
+      setIsVerifyingNin(false);
+    }
+  }
+  async function handleCreatePassword(e) {
+    e.preventDefault();
+    setIsCreatingPassword(true);
+    if (confirmPassword.trim() !== password.trim()) {
+      showToast("error", "Passwords do not match");
+      setIsCreatingPassword(false);
+      return;
+    }
+    try {
+      const response = await createUserPassword(userId, password.trim());
+      if (!response.success) {
+        showToast(
+          "error",
+          response.error?.message || "Unable to create password at the moment",
+        );
+        console.log("Error creating password", response.error?.message);
+        return;
+      }
+
+      showToast("Password created successfully");
+      setPassword("");
+      setConfirmPassword("");
+      setAccountStage("create-account");
+    } catch (error) {
+      showToast("error", "Something went wrong");
+      console.error(
+        "Error occurred while creating password",
+        error.message || error,
+      );
+    } finally {
+      setIsCreatingPassword(false);
+    }
+  }
+  async function handleAccountCreation(e) {
+    e.preventDefault();
+    setIsCreatingAccount(true);
+    const nin = ninNumber.trim();
+    try {
+      const response = await createAccount(nin);
+      if (!response.success) {
+        showToast(
+          "error",
+          response.error?.message ||
+            response.error?.error ||
+            "Unable to create account at the moment",
+        );
+        return;
+      }
+      showToast(
+        "success",
+        response.data?.message || "Created successfully.",
+      );
+     
+      setNinInfo({});
+      setUserId("");
+      setNinNumber("");
+      setProceed(false);
+
+      setAccountStage("nin")
+      
+      router.replace("/");
+
+    } catch (error) {
+      showToast("error", "Something went wrong");
+    } finally {
+      setIsCreatingAccount(false);
+    }
+  }
+  
   return (
     <>
-    {/* Nin */}
+      {/* Verify Nin */}
       {accountStage === "nin" && (
-        <form className="flex flex-col gap-6">
+        <form onSubmit={handleVerifyNin} className="flex flex-col gap-6">
           <fieldset className="fieldset">
             <label className="label" htmlFor="nin">
               Nin
@@ -14,43 +144,74 @@ export default function AccountCreationForm() {
             <input
               type="text"
               id="nin"
-              className="input w-full"
+              className="input w-full validator"
               placeholder="Nin"
+              pattern="[0-9]*"
+              value={ninNumber}
+              maxLength={11}
+              minLength={11}
+              onChange={(e) => setNinNumber(e.target.value)}
               required
             />
+            <p className="validator-hint">Must be 11 numbers</p>
           </fieldset>
-
-          <button className="btn btn-warning text-lg">Verify</button>
+          <button
+            disabled={isVerifyingNin}
+            type="submit"
+            className="btn btn-warning text-lg"
+          >
+            {isVerifyingNin ? <Loader type="dots" /> : "Verify"}
+          </button>
         </form>
       )}
 
       {/* Create Password */}
       {accountStage === "create-password" && (
-        <form className="mt-2">
+        <form onSubmit={handleCreatePassword} className="mt-2">
           <fieldset className="fieldset">
             <label className="label" htmlFor="password">
               Password
             </label>
             <input
-              type="text"
+              type="password"
               id="password"
-              className="input w-full"
+              className="input w-full validator"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              minLength={8}
               placeholder="Password"
               required
             />
+            <p className="validator-hint">
+              Password must be at least 8 characters
+            </p>
           </fieldset>
           <fieldset className="fieldset">
             <label className="label" htmlFor="confirm-password">
               Confirm Password
             </label>
             <input
-              type="text"
+              type="password"
               id="confirm-password"
               className="input w-full"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Confirm Password"
               required
             />
-            <button className="btn btn-success mt-4">Create Password</button>
+            <p className="validator-hint">
+              Confirm password must be at least 8 characters
+            </p>
+            <button
+              disabled={isCreatingPassword}
+              className="btn btn-success mt-4"
+            >
+              {isCreatingPassword ? (
+                <Loader type="infinity" />
+              ) : (
+                "Create Password"
+              )}
+            </button>
           </fieldset>
         </form>
       )}
@@ -64,15 +225,18 @@ export default function AccountCreationForm() {
               from the nin
             </p>
             <p className="text-shadow-primary-content">
-              - Do not share your credentials with anyone
+              - Kindly confirm every information below before proceeding to create the account
             </p>
             <p className="text-shadow-primary-content">
               - Your account is secure and further information will be advised
               to your email address
             </p>
+            <p className="text-shadow-primary-content">
+              - Do not share your credentials with anyone
+            </p>
           </div>
 
-          <form className="grid grid-cols-3 gap-6 mt-3">
+          <form onSubmit={handleAccountCreation} className="grid grid-cols-3 gap-6 mt-3">
             <fieldset className="fieldset">
               <label className="label" htmlFor="nin">
                 National Identification number (NIN)
@@ -80,6 +244,7 @@ export default function AccountCreationForm() {
               <input
                 type="text"
                 id="nin"
+                defaultValue={ninInfo?.nin || ""}
                 className="input w-full"
                 placeholder="NIN"
                 disabled
@@ -93,6 +258,7 @@ export default function AccountCreationForm() {
               <input
                 type="text"
                 id="first-name"
+                defaultValue={ninInfo?.firstName || "-"}
                 className="input w-full"
                 placeholder="First Name"
                 disabled
@@ -106,6 +272,7 @@ export default function AccountCreationForm() {
               <input
                 type="text"
                 id="middle-name"
+                defaultValue={ninInfo?.middleName || "-"}
                 className="input w-full"
                 placeholder="Middle Name"
                 disabled
@@ -119,6 +286,7 @@ export default function AccountCreationForm() {
               <input
                 type="text"
                 id="last-name"
+                defaultValue={ninInfo?.lastName || "-"}
                 className="input w-full"
                 placeholder="Last Name"
                 disabled
@@ -132,6 +300,7 @@ export default function AccountCreationForm() {
               <input
                 type="text"
                 id="email"
+                defaultValue={ninInfo?.email || "-"}
                 className="input w-full"
                 placeholder="Email"
                 disabled
@@ -146,6 +315,7 @@ export default function AccountCreationForm() {
                 type="text"
                 id="age"
                 className="input w-full"
+                defaultValue={ninInfo?.dateOfBirth ? getAge(ninInfo.dateOfBirth) : "-"}
                 placeholder="Age"
                 disabled
                 required
@@ -159,6 +329,7 @@ export default function AccountCreationForm() {
                 type="text"
                 id="date-of-birth"
                 className="input w-full"
+                defaultValue={ninInfo?.dateOfBirth || "-"}
                 placeholder="Date of birth"
                 disabled
                 required
@@ -171,6 +342,7 @@ export default function AccountCreationForm() {
               <input
                 type="text"
                 id="gender"
+                defaultValue={ninInfo?.gender || "-"}
                 className="input w-full"
                 placeholder="Gender"
                 disabled
@@ -184,6 +356,7 @@ export default function AccountCreationForm() {
               <input
                 type="text"
                 id="state-of-origin"
+                defaultValue={ninInfo?.stateOfOrigin || "-"}
                 className="input w-full"
                 placeholder="State of origin"
                 disabled
@@ -208,11 +381,12 @@ export default function AccountCreationForm() {
               <label className="label" htmlFor="home-address">
                 Home address
               </label>
-              <input
+              <textarea
                 type="text"
                 id="home-address"
-                className="input w-full"
+                className="textarea w-full"
                 placeholder="Home address"
+                defaultValue={ninInfo?.homeAddress || "-"}
                 disabled
                 required
               />
@@ -226,13 +400,23 @@ export default function AccountCreationForm() {
                 id="phone-number"
                 className="input w-full"
                 placeholder="Phone number"
+                defaultValue={ninInfo?.phoneNumber || "-"}
                 disabled
                 required
               />
             </fieldset>
-            <button className="btn btn-primary text-lg col-span-3">
-              Create Account
-            </button>
+            <fieldset className="col-span-3">
+              <label htmlFor="proceed" className="label">
+                Check here to proceed for account creation
+              </label>
+                <input onChange={() => setProceed(!proceed)} id="proceed" type="checkbox" className="checkbox ml-4" />
+            </fieldset>
+           {!proceed && <button onClick={() => setAccountStage("nin")} className="btn btn-info text-primary text-lg col-span-3">
+              Go back to NIN stage
+            </button>}
+           {proceed && <button disabled={isCreatingAccount} className="btn btn-primary text-lg col-span-3">
+              {isCreatingAccount ? <Loader /> : "Create Account"}
+            </button>}
           </form>
         </>
       )}

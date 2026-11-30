@@ -1,8 +1,12 @@
+
 import Link from "next/link";
 import { nigeriaStates } from "../../constants";
 import NinForm from "./nin-form";
 
 export default function CreateNin() {
+  function handleSubmitForm(e) {
+    e.preventDefault();
+  }
   return (
     <div className="min-h-screen flex flex-col items-center justify-center">
         <Link href="/" className="btn btn-info mb-6 text-base-200"> ← {" "} Back to Home</Link>

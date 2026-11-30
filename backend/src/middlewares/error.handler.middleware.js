@@ -11,7 +11,7 @@ function catchAllErrorsMiddleware(err, req, res, next) {
   res.status(statusCode).json({
     success: false,
     statusCode,
-    error: errorMessage,
+    message: errorMessage,
       ...(process.env.NODE_ENV === 'development' && { stack: errorStack }),
     path: requestPath,
     timeStamp,
